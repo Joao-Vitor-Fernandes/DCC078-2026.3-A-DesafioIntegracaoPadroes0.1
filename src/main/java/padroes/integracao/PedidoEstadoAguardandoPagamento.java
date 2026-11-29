@@ -13,6 +13,10 @@ public class PedidoEstadoAguardandoPagamento extends PedidoEstado {
         return "Aguardando pagamento";
     }
 
+    public boolean permiteAlterarFrete() {
+        return true;
+    }
+
     public boolean pagar(Pedido pedido, IPagamento pagamento) {
         pedido.registrarPagamento(pagamento);
         pedido.setEstado(PedidoEstadoPago.getInstance());

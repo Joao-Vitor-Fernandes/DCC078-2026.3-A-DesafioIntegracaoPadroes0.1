@@ -2,7 +2,7 @@ package padroes.integracao;
 
 import java.util.Observable;
 
-// Padrão State + Padrão Observer
+// Padrão State + Padrão Observer + Padrão Strategy
 public class Pedido extends Observable {
 
     private int numero;
@@ -10,11 +10,24 @@ public class Pedido extends Observable {
     private PedidoEstado estado;
     private IPagamento pagamento;
     private double valorPago;
+    private CalculoFrete frete;
 
     public Pedido(int numero, Venda venda) {
         this.numero = numero;
         this.venda = venda;
         this.estado = PedidoEstadoAguardandoPagamento.getInstance();
+        this.frete = new FreteRetiradaLoja();
+    }
+
+    public boolean alterarFrete(CalculoFrete novoFrete) {
+        if (novoFrete == null) {
+            throw new IllegalArgumentException("Frete inválido");
+        }
+        if (!estado.permiteAlterarFrete()) {
+            return false;
+        }
+        this.frete = novoFrete;
+        return true;
     }
 
     public boolean pagar(String formaPagamento) {
@@ -53,7 +66,7 @@ public class Pedido extends Observable {
 
     void registrarPagamento(IPagamento novoPagamento) {
         this.pagamento = novoPagamento;
-        this.valorPago = novoPagamento.calcularValorFinal(venda.getValor());
+        this.valorPago = novoPagamento.calcularValorFinal(getValorComFrete());
     }
 
     public int getNumero() {
@@ -80,9 +93,21 @@ public class Pedido extends Observable {
         return valorPago;
     }
 
+    public CalculoFrete getFrete() {
+        return frete;
+    }
+
+    public double getValorFrete() {
+        return frete.calcular(venda.getValor());
+    }
+
+    private double getValorComFrete() {
+        return venda.getValor() + getValorFrete();
+    }
+
     public double getValorTotal() {
         if (pagamento == null) {
-            return venda.getValor();
+            return getValorComFrete();
         }
         return valorPago;
     }

@@ -25,6 +25,10 @@ public abstract class PedidoEstado {
         return false;
     }
 
+    public boolean permiteAlterarFrete() {
+        return false;
+    }
+
     public boolean permiteEstorno() {
         return false;
     }

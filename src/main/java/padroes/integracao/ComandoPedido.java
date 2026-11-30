@@ -5,5 +5,7 @@ public interface ComandoPedido {
 
     boolean executar();
 
+    boolean desfazer();
+
     String getDescricao();
 }

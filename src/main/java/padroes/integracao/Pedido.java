@@ -1,8 +1,10 @@
 package padroes.integracao;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Observable;
 
-// Padrão State + Padrão Observer + Padrão Strategy
+// Padrão State + Padrão Observer + Padrão Strategy + Padrão Memento
 public class Pedido extends Observable {
 
     private int numero;
@@ -11,11 +13,13 @@ public class Pedido extends Observable {
     private IPagamento pagamento;
     private double valorPago;
     private CalculoFrete frete;
+    private List<String> historicoEstados = new ArrayList<>();
 
     public Pedido(int numero, Venda venda) {
         this.numero = numero;
         this.venda = venda;
         this.estado = PedidoEstadoAguardandoPagamento.getInstance();
+        this.historicoEstados.add(this.estado.getEstado());
         this.frete = new FreteRetiradaLoja();
     }
 
@@ -60,6 +64,7 @@ public class Pedido extends Observable {
 
     void setEstado(PedidoEstado novoEstado) {
         this.estado = novoEstado;
+        this.historicoEstados.add(novoEstado.getEstado());
         setChanged();
         notifyObservers(novoEstado.getEstado());
     }
@@ -67,6 +72,21 @@ public class Pedido extends Observable {
     void registrarPagamento(IPagamento novoPagamento) {
         this.pagamento = novoPagamento;
         this.valorPago = novoPagamento.calcularValorFinal(getValorComFrete());
+    }
+
+    PedidoMemento criarMemento() {
+        return new PedidoMemento(estado, pagamento, valorPago, frete);
+    }
+
+    void restaurar(PedidoMemento memento) {
+        this.pagamento = memento.getPagamento();
+        this.valorPago = memento.getValorPago();
+        this.frete = memento.getFrete();
+        setEstado(memento.getEstado());
+    }
+
+    public List<String> getHistoricoEstados() {
+        return new ArrayList<>(historicoEstados);
     }
 
     public int getNumero() {

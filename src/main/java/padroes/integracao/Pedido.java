@@ -137,6 +137,13 @@ public class Pedido extends Observable {
         return valorPago;
     }
 
+    public void setEndereco(Endereco endereco) {
+        if (endereco == null) {
+            throw new IllegalArgumentException("Endereço inválido");
+        }
+        this.endereco = endereco;
+    }
+
     @Override
     public String toString() {
         return "Pedido #" + numero;

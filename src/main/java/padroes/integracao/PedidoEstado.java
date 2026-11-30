@@ -32,4 +32,8 @@ public abstract class PedidoEstado {
     public boolean permiteEstorno() {
         return false;
     }
+
+    public boolean permiteReclamacao() {
+        return false;
+    }
 }

@@ -3,8 +3,8 @@ package padroes.integracao;
 import java.util.ArrayList;
 import java.util.List;
 
-// Padrão Facade
-class Expedicao {
+// Padrão Facade + Padrão Mediator
+class Expedicao implements Setor {
 
     List<String> verificarPendencias(Pedido pedido) {
         List<String> pendencias = new ArrayList<>();
@@ -14,5 +14,9 @@ class Expedicao {
         }
 
         return pendencias;
+    }
+
+    public String receberReclamacao(Pedido pedido, String mensagem) {
+        return "Expedição vai apurar a ocorrência na entrega do " + pedido + ": " + mensagem;
     }
 }

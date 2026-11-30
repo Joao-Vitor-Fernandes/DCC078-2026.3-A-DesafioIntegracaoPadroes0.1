@@ -11,6 +11,7 @@ public class ParametrosLivraria {
 
     private String nomeLoja;
     private String atendenteLogado;
+    private Funcionario aprovadorEstorno;
 
     public String getNomeLoja() {
         return nomeLoja;
@@ -26,5 +27,13 @@ public class ParametrosLivraria {
 
     public void setAtendenteLogado(String atendenteLogado) {
         this.atendenteLogado = atendenteLogado;
+    }
+
+    public Funcionario getAprovadorEstorno() {
+        return aprovadorEstorno;
+    }
+
+    public void setAprovadorEstorno(Funcionario aprovadorEstorno) {
+        this.aprovadorEstorno = aprovadorEstorno;
     }
 }

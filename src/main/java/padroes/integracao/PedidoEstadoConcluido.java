@@ -12,4 +12,8 @@ public class PedidoEstadoConcluido extends PedidoEstado {
     public String getEstado() {
         return "Concluído";
     }
+
+    public boolean permiteReclamacao() {
+        return true;
+    }
 }

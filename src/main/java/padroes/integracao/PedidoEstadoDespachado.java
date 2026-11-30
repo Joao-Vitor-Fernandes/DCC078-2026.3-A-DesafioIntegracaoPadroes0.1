@@ -17,4 +17,8 @@ public class PedidoEstadoDespachado extends PedidoEstado {
         pedido.setEstado(PedidoEstadoConcluido.getInstance());
         return true;
     }
+
+    public boolean permiteReclamacao() {
+        return true;
+    }
 }

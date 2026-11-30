@@ -1,20 +1,22 @@
 # Como os padrões de projeto foram usados
 
-O sistema de livraria integra nove padrões de projeto no fluxo de uma venda e do respectivo pedido.
+O sistema de livraria integra treze padrões de projeto no fluxo de uma venda e do respectivo pedido.
 
 | Padrão | Onde foi usado | Papel no sistema |
 | --- | --- | --- |
 | Singleton | `ParametrosLivraria` e estados do pedido | Manter uma única instância compartilhada |
-| Factory Method* | `PagamentoFactory` | Criar a forma de pagamento solicitada |
+| Factory Method | `PagamentoFactory` | Criar a forma de pagamento solicitada |
 | Template Method | `PagamentoBase` | Padronizar o processamento de pagamentos |
 | Decorator | `VendaDecorator` e adicionais de presente | Acrescentar serviços à venda dinamicamente |
 | State | `Pedido` e classes `PedidoEstado...` | Controlar ações permitidas conforme a situação do pedido |
 | Observer | `Pedido` e `Cliente` | Avisar clientes quando o pedido muda de estado |
 | Chain of Responsibility | `Funcionario` e cargos | Encaminhar estornos para quem tem alçada |
-| Command | `ComandoPedido`, comandos concretos e `CentralPedidos` | Encapsular e registrar operações sobre pedidos |
+| Command | `ComandoPedido`, `ComandoPedidoBase`, comandos concretos e `CentralPedidos` | Encapsular, registrar e desfazer operações sobre pedidos |
 | Strategy | `CalculoFrete`, estratégias de frete e `Pedido` | Trocar a forma de calcular o frete |
-
-> \* Tecnicamente, `PagamentoFactory` se aproxima mais de uma *Simple Factory* do que do Factory Method clássico, mas cumpre o objetivo de centralizar a criação de pagamentos.
+| Composite | `VendaKit` | Agrupar vários livros (e outros kits) como uma única venda |
+| Memento | `PedidoMemento`, `Pedido` e `ComandoPedidoBase` | Guardar snapshots do pedido para desfazer comandos |
+| Facade | `PedidoFacade`, `Financeiro` e `Expedicao` | Oferecer uma interface única para verificar se o pedido pode ser despachado |
+| Builder | `PedidoBuilder` | Montar o pedido por etapas, validando os dados antes de criá-lo |
 
 ## Singleton
 
@@ -135,9 +137,9 @@ Ao chamar `aprovar(estorno)`, cada funcionário verifica se pode autorizar o val
 
 ## Command
 
-O padrão **Command** transforma cada operação sobre um pedido em um objeto. A interface `ComandoPedido` define `executar()` e `getDescricao()`, enquanto os comandos concretos guardam a referência ao `Pedido` e representam as operações `PagarPedidoCommand`, `SepararPedidoCommand`, `DespacharPedidoCommand`, `ConcluirPedidoCommand` e `CancelarPedidoCommand`.
+O padrão **Command** transforma cada operação sobre um pedido em um objeto. A interface `ComandoPedido` define `executar()`, `desfazer()` e `getDescricao()`. Os comandos concretos estendem `ComandoPedidoBase`, que guarda a referência ao `Pedido`, e representam as operações `PagarPedidoCommand`, `SepararPedidoCommand`, `DespacharPedidoCommand`, `ConcluirPedidoCommand` e `CancelarPedidoCommand`.
 
-`CentralPedidos` é o invocador: recebe um comando, executa-o e registra sua descrição no histórico apenas quando a operação é concluída com sucesso.
+`CentralPedidos` é o invocador: recebe um comando, executa-o e o registra no histórico apenas quando a operação é concluída com sucesso. O desfazer é explicado na seção **Memento**.
 
 ```java
 CentralPedidos central = new CentralPedidos();
@@ -149,7 +151,7 @@ O Command não substitui o **State**. Cada comando pede ao `Pedido` para realiza
 
 ## Strategy
 
-O padrão **Strategy** separa cada regra de cálculo de frete em uma classe. A interface `CalculoFrete` define `getNome()` e `calcular(double valorVenda)`, e há três estratégias:
+O padrão **Strategy** separa cada regra de cálculo de frete em uma classe. A interface `CalculoFrete` define `getNome()`, `calcular(double valorVenda)` e `exigeEndereco()` (usado pelo **Facade** e pelo **Builder**), e há três estratégias:
 
 - `FreteRetiradaLoja`: sem custo, usada por padrão em todo pedido novo;
 - `FretePac`: R$ 15,00, grátis para vendas a partir de R$ 200,00;
@@ -168,12 +170,104 @@ O valor da venda usado no frete já inclui os adicionais do **Decorator**. A for
 
 Strategy e State têm estrutura parecida, mas objetivos diferentes: a estratégia de frete é escolhida por quem usa o pedido, enquanto os estados mudam conforme as transições do próprio pedido.
 
+## Composite
+
+O padrão **Composite** permite tratar um livro avulso e um conjunto de livros do mesmo modo. `VendaKit` implementa `Venda`, assim como `VendaLivro`, e guarda uma lista de outras `Venda`s, que podem ser livros, adicionais de presente ou outros kits.
+
+```java
+VendaKit saga = new VendaKit("Saga");
+saga.addVenda(new VendaLivro("Título 1", 100.0));
+saga.addVenda(new VendaLivro("Título 2", 80.0));
+```
+
+`getValor()` soma o valor dos itens (R$ 180,00) e `getDescricao()` concatena as descrições (`Kit Saga [Título 1, Título 2]`). Como cada item responde pelo mesmo contrato, um kit pode conter outros kits sem código adicional:
+
+```text
+Kit Coleção [Título A, Kit Saga [Título B, Título C]]
+```
+
+Só o composto tem `addVenda()`; a folha (`VendaLivro`) não. Um kit sem itens lança "Kit sem itens", e um kit não pode conter a si mesmo, nem indiretamente (inclusive através de um decorator), pois isso causaria recursão infinita no cálculo do valor.
+
+`Pedido` continua recebendo uma `Venda`, então não precisou mudar. A integração com os outros padrões acontece sem código novo:
+
+- **Decorator:** um adicional pode embrulhar o kit inteiro (`new EmbalagemPresente(saga)` cobra R$ 8,00 uma vez, totalizando R$ 188,00) ou cada livro separadamente (R$ 196,00).
+- **Strategy:** o frete é calculado sobre o valor da venda. Um kit de R$ 100,00 + R$ 120,00 soma R$ 220,00 e deixa o `FretePac` gratuito, enquanto um livro avulso de R$ 100,00 paga R$ 15,00.
+
+Composite e Decorator têm estrutura parecida, pois ambos implementam `Venda` e guardam outras vendas. A diferença é a intenção: o Decorator envolve exatamente uma venda e acrescenta uma responsabilidade (um adicional), enquanto o Composite agrupa várias e agrega o resultado.
+
+## Memento
+
+Desfazer um comando exige voltar a um estado anterior do pedido, algo que o **State** não permite: não existe transição de "Pago" para "Aguardando pagamento", nem de "Cancelado" para "Pago". O padrão **Memento** resolve isso guardando um snapshot do pedido sem expor seus atributos internos.
+
+- **Originador:** `Pedido`, que cria o snapshot com `criarMemento()` e se restaura com `restaurar(memento)`.
+- **Memento:** `PedidoMemento`, um snapshot imutável do estado, do pagamento, do valor pago e do frete. O construtor e os métodos de leitura são visíveis apenas no pacote.
+- **Zelador:** `ComandoPedidoBase`, que guarda o memento tirado imediatamente antes de executar a operação. Os comandos concretos só informam a operação (`executarOperacao()`) e a descrição.
+
+`ComandoPedido` ganhou `desfazer()`, e `CentralPedidos` ganhou `desfazerUltimo()`, que desfaz o último comando e o remove do histórico:
+
+```java
+central.executar(new PagarPedidoCommand(pedido, "Pix"));   // Pago
+central.executar(new CancelarPedidoCommand(pedido));       // Cancelado
+central.desfazerUltimo();                                  // volta para Pago, mantendo o pagamento
+```
+
+Alguns detalhes do comportamento:
+
+- Restaurar não é uma transição do **State**: o snapshot é reaplicado sem passar pelas regras dos estados. Mesmo assim, o **Observer** notifica os clientes, que veem o pedido voltar, por exemplo, para "Aguardando pagamento".
+- Um comando só pode ser desfeito se o pedido ainda estiver no estado que ele produziu. Se o pedido mudou depois por outro caminho, restaurar o snapshot apagaria essa mudança; nesse caso `desfazer()` retorna `false` e o comando permanece no histórico.
+- Um comando que falhou ao executar não guarda memento e não entra no histórico, portanto não há o que desfazer.
+- O frete também faz parte do snapshot. Desfazer um pagamento devolve o pedido a "Aguardando pagamento" com o frete escolhido, e o frete volta a poder ser trocado.
+
+Além do desfazer, `Pedido.getHistoricoEstados()` devolve a linha do tempo do pedido. Cada mudança é registrada, inclusive as restaurações, e o passado nunca é apagado:
+
+```text
+[Aguardando pagamento, Pago, Aguardando pagamento]
+```
+
+## Facade
+
+Antes de despachar um pedido, é preciso consultar mais de uma área: o financeiro (o pagamento foi registrado?) e a expedição (se a entrega exige endereço, ele foi informado?). O padrão **Facade** esconde essas consultas atrás de uma interface única, `PedidoFacade`.
+
+- **Subsistemas:** `Financeiro` e `Expedicao`, classes visíveis apenas dentro do pacote. Cada uma recebe o `Pedido`, lê os dados que já existem nele e devolve uma lista de pendências.
+- **Fachada:** `PedidoFacade`, com `verificarPendenciasDespacho(pedido)`, `podeDespachar(pedido)` e `despachar(pedido)`.
+
+```java
+PedidoFacade fachada = new PedidoFacade();
+fachada.verificarPendenciasDespacho(pedido);
+// [Pagamento não registrado, Endereço de entrega não informado]
+fachada.despachar(pedido);   // só despacha se não houver pendências
+```
+
+Os dados vêm do próprio pedido: o `Financeiro` olha `getPagamento()` e a `Expedicao` combina `getFrete().exigeEndereco()` com `getEndereco()`. Para isso, o **Strategy** ganhou `CalculoFrete.exigeEndereco()` (falso na retirada na loja, verdadeiro em PAC e Sedex), e `Pedido` ganhou o `Endereco` de entrega.
+
+`DespacharPedidoCommand` usa a fachada, então o **Command** só despacha quando não há pendências. Um despacho recusado não entra no histórico da `CentralPedidos` e pode ser tentado de novo depois que o endereço for informado.
+
+A fachada não foi ligada diretamente ao `Pedido.despachar()`, para que o **State** continue decidindo apenas se a transição é permitida, sem depender de dados de pagamento e entrega.
+
+## Builder
+
+Um pedido completo envolve vários passos: criar o pedido, escolher o frete, informar o endereço e registrar os clientes que o acompanham. O padrão **Builder** reúne esses passos em `PedidoBuilder`, com uma interface fluente, e só cria o `Pedido` em `build()`, depois de validar tudo.
+
+```java
+Pedido pedido = new PedidoBuilder()
+    .numero(1)
+    .venda(new VendaLivro("Título 1", 100.0))
+    .frete(new FreteSedex())
+    .endereco(new Endereco("Rua A, 10", "Juiz de Fora"))
+    .cliente(ana)
+    .build();
+```
+
+`numero` e `venda` são obrigatórios; `frete`, `endereco` e `cliente` são opcionais. Sem frete, vale o padrão do pedido (retirada na loja). Os clientes passam a acompanhar o pedido criado, ligando o Builder ao **Observer**. O `build()` lança `IllegalArgumentException` com "Número inválido", "Venda inválida" ou "Entrega sem endereço" (quando o frete exige endereço e ele não foi informado), e os métodos opcionais recusam argumentos nulos. O mesmo builder pode gerar vários pedidos independentes.
+
 ## Integração dos padrões no fluxo principal
 
-1. Uma venda é criada com `VendaLivro` e pode receber adicionais por **Decorator**.
-2. Um `Pedido` começa no estado **Aguardando pagamento** com o padrão **State**, e o frete pode ser escolhido por **Strategy**.
-3. Ao pagar, o pedido pede à **Factory** a forma de pagamento adequada.
-4. O pagamento usa o **Template Method** para validar, calcular e formatar seu resultado.
-5. A mudança de estado gera notificações aos clientes por **Observer**, usando dados globais do **Singleton** `ParametrosLivraria`.
-6. As operações podem ser encapsuladas, executadas e registradas por **Command**.
-7. Se o pedido for cancelado, um estorno pode ser encaminhado pela cadeia de funcionários com **Chain of Responsibility**.
+1. Um pedido pode ser montado por etapas com o **Builder** (`PedidoBuilder`).
+2. Uma venda é criada com `VendaLivro`, pode agrupar vários livros com **Composite** (`VendaKit`) e pode receber adicionais por **Decorator**.
+3. Um `Pedido` começa no estado **Aguardando pagamento** com o padrão **State**, e o frete pode ser escolhido por **Strategy**.
+4. Ao pagar, o pedido pede à **Factory** a forma de pagamento adequada.
+5. O pagamento usa o **Template Method** para validar, calcular e formatar seu resultado.
+6. A mudança de estado gera notificações aos clientes por **Observer**, usando dados globais do **Singleton** `ParametrosLivraria`.
+7. As operações podem ser encapsuladas, executadas e registradas por **Command**, e desfeitas com o apoio do **Memento**.
+8. Antes de despachar, a **Facade** (`PedidoFacade`) reúne as verificações de financeiro e expedição, usadas pelo comando de despacho.
+9. Se o pedido for cancelado, um estorno pode ser encaminhado pela cadeia de funcionários com **Chain of Responsibility**.

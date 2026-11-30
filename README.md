@@ -8,8 +8,8 @@
 
 Implementação dos padrões de projeto **Singleton**, **Factory Method**, 
     **Template Method**, **Decorator**, **State**, **Observer**, 
-    **Chain of Responsibility**, **Command**, **Strategy**, **Composite**
-    e **Memento** em Java.
+    **Chain of Responsibility**, **Command**, **Strategy**, **Composite**, 
+    **Memento**, **Facade** e **Builder** em Java.
 
 ## Diagramas UML
 

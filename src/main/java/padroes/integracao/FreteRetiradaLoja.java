@@ -12,4 +12,9 @@ public class FreteRetiradaLoja implements CalculoFrete {
     public double calcular(double valorVenda) {
         return 0.0;
     }
+
+    @Override
+    public boolean exigeEndereco() {
+        return false;
+    }
 }

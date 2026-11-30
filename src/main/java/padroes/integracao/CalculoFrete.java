@@ -6,4 +6,6 @@ public interface CalculoFrete {
     String getNome();
 
     double calcular(double valorVenda);
+
+    boolean exigeEndereco();
 }

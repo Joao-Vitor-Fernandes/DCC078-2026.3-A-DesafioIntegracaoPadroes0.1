@@ -1,9 +1,15 @@
 # Desafio Integração dos Padrões, Sistema de Livraria
 
+### Grupo
 #### Nome: João Vitor Fernandes Ribeiro Carneiro Ramos
 #### Matrícula: 202165076C
+#### Nome: Gabriella Cruz e Silva
+#### Matrícula: 2021
 
-Implementação dos padrões de projeto **Singleton**, **Factory Method**, **Template Method**, **Decorator**, **State**, **Observer**, **Chain of Responsibility**, **Command** e **Strategy** em Java.
+Implementação dos padrões de projeto **Singleton**, **Factory Method**, 
+    **Template Method**, **Decorator**, **State**, **Observer**, 
+    **Chain of Responsibility**, **Command**, **Strategy**, **Composite**
+    e **Memento** em Java.
 
 ## Diagramas UML
 

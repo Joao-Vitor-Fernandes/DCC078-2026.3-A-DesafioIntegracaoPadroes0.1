@@ -12,4 +12,9 @@ public class FreteSedex implements CalculoFrete {
     public double calcular(double valorVenda) {
         return 25.0;
     }
+
+    @Override
+    public boolean exigeEndereco() {
+        return true;
+    }
 }

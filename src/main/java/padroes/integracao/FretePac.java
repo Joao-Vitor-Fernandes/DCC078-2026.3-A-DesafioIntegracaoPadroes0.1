@@ -15,4 +15,9 @@ public class FretePac implements CalculoFrete {
         }
         return 15.0;
     }
+
+    @Override
+    public boolean exigeEndereco() {
+        return true;
+    }
 }

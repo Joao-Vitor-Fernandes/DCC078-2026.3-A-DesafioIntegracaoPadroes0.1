@@ -3,13 +3,15 @@ package padroes.integracao;
 // Padrão Command
 public class DespacharPedidoCommand extends ComandoPedidoBase {
 
+    private PedidoFacade fachada = new PedidoFacade();
+
     public DespacharPedidoCommand(Pedido pedido) {
         super(pedido);
     }
 
     @Override
     public boolean executarOperacao() {
-        return pedido.despachar();
+        return fachada.despachar(pedido);
     }
 
     @Override

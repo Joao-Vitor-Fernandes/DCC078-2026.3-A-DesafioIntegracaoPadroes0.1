@@ -13,6 +13,7 @@ public class Pedido extends Observable {
     private IPagamento pagamento;
     private double valorPago;
     private CalculoFrete frete;
+    private Endereco endereco;
     private List<String> historicoEstados = new ArrayList<>();
 
     public Pedido(int numero, Venda venda) {
@@ -123,6 +124,10 @@ public class Pedido extends Observable {
 
     private double getValorComFrete() {
         return venda.getValor() + getValorFrete();
+    }
+
+    public Endereco getEndereco() {
+        return endereco;
     }
 
     public double getValorTotal() {

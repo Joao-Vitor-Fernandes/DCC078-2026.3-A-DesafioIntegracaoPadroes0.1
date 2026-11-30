@@ -1,16 +1,14 @@
 package padroes.integracao;
 
 // Padrão Command
-public class CancelarPedidoCommand implements ComandoPedido {
-
-    private Pedido pedido;
+public class CancelarPedidoCommand extends ComandoPedidoBase {
 
     public CancelarPedidoCommand(Pedido pedido) {
-        this.pedido = pedido;
+        super(pedido);
     }
 
     @Override
-    public boolean executar() {
+    public boolean executarOperacao() {
         return pedido.cancelar();
     }
 

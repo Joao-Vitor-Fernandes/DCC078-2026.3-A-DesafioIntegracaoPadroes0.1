@@ -3,10 +3,10 @@ package padroes.integracao;
 // Padrão Memento
 public class PedidoMemento {
 
-    private final PedidoEstado estado;
-    private final IPagamento pagamento;
-    private final double valorPago;
-    private final CalculoFrete frete;
+    private PedidoEstado estado;
+    private IPagamento pagamento;
+    private double valorPago;
+    private CalculoFrete frete;
 
     PedidoMemento(PedidoEstado estado, IPagamento pagamento, double valorPago, CalculoFrete frete) {
         this.estado = estado;

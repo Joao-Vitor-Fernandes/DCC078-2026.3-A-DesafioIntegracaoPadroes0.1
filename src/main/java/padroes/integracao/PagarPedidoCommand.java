@@ -1,18 +1,17 @@
 package padroes.integracao;
 
 // Padrão Command
-public class PagarPedidoCommand implements ComandoPedido {
+public class PagarPedidoCommand extends ComandoPedidoBase {
 
-    private Pedido pedido;
     private String formaPagamento;
 
     public PagarPedidoCommand(Pedido pedido, String formaPagamento) {
-        this.pedido = pedido;
+        super(pedido);
         this.formaPagamento = formaPagamento;
     }
 
     @Override
-    public boolean executar() {
+    public boolean executarOperacao() {
         return pedido.pagar(formaPagamento);
     }
 

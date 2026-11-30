@@ -1,16 +1,14 @@
 package padroes.integracao;
 
 // Padrão Command
-public class SepararPedidoCommand implements ComandoPedido {
-
-    private Pedido pedido;
+public class SepararPedidoCommand extends ComandoPedidoBase {
 
     public SepararPedidoCommand(Pedido pedido) {
-        this.pedido = pedido;
+        super(pedido);
     }
 
     @Override
-    public boolean executar() {
+    public boolean executarOperacao() {
         return pedido.separar();
     }
 

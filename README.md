@@ -9,10 +9,9 @@
 Implementação dos padrões de projeto **Singleton**, **Factory Method**, 
     **Template Method**, **Decorator**, **State**, **Observer**, 
     **Chain of Responsibility**, **Command**, **Strategy**, **Composite**, 
-    **Memento**, **Facade** e **Builder** em Java.
+    **Memento**, **Facade**, **Builder** e **Mediator** em Java.
 
 ## Diagramas UML
 
 ![Diagrama estados UML](diagramaEstados_integracao_padroes_sistemaLivraria.jpeg)
-![Diagrama classes UML](diagramaClasses_integracao_padroes_sistemaLivraria.jpeg)
-![Diagrama classes UML com Command e Strategy](diagramaClasses_integracao_padroes_sistemaLivraria_strategy.png)
+![Diagrama classes UML](diagramaClasses_integracao_padroes_sistemaLivraria14.jpeg)

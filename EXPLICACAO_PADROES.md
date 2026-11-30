@@ -1,10 +1,10 @@
 # Como os padrões de projeto foram usados
 
-O sistema de livraria integra treze padrões de projeto no fluxo de uma venda e do respectivo pedido.
+O sistema de livraria integra quatorze padrões de projeto no fluxo de uma venda e do respectivo pedido.
 
 | Padrão | Onde foi usado | Papel no sistema |
 | --- | --- | --- |
-| Singleton | `ParametrosLivraria` e estados do pedido | Manter uma única instância compartilhada |
+| Singleton | `ParametrosLivraria`, `Ouvidoria` e estados do pedido | Manter uma única instância compartilhada |
 | Factory Method | `PagamentoFactory` | Criar a forma de pagamento solicitada |
 | Template Method | `PagamentoBase` | Padronizar o processamento de pagamentos |
 | Decorator | `VendaDecorator` e adicionais de presente | Acrescentar serviços à venda dinamicamente |
@@ -17,6 +17,7 @@ O sistema de livraria integra treze padrões de projeto no fluxo de uma venda e 
 | Memento | `PedidoMemento`, `Pedido` e `ComandoPedidoBase` | Guardar snapshots do pedido para desfazer comandos |
 | Facade | `PedidoFacade`, `Financeiro` e `Expedicao` | Oferecer uma interface única para verificar se o pedido pode ser despachado |
 | Builder | `PedidoBuilder` | Montar o pedido por etapas, validando os dados antes de criá-lo |
+| Mediator | `Ouvidoria`, `Setor`, `Cliente`, `Financeiro` e `Expedicao` | Coordenar as reclamações do cliente entre os setores, sem que eles se conheçam |
 
 ## Singleton
 
@@ -260,6 +261,37 @@ Pedido pedido = new PedidoBuilder()
 
 `numero` e `venda` são obrigatórios; `frete`, `endereco` e `cliente` são opcionais. Sem frete, vale o padrão do pedido (retirada na loja). Os clientes passam a acompanhar o pedido criado, ligando o Builder ao **Observer**. O `build()` lança `IllegalArgumentException` com "Número inválido", "Venda inválida" ou "Entrega sem endereço" (quando o frete exige endereço e ele não foi informado), e os métodos opcionais recusam argumentos nulos. O mesmo builder pode gerar vários pedidos independentes.
 
+## Mediator
+
+Quando o cliente recebe um pedido danificado ou com a entrega atrasada, ele não precisa saber qual setor resolve cada caso. O padrão **Mediator** concentra essa comunicação na `Ouvidoria`, que coordena os setores sem que eles se conheçam.
+
+- **Mediador:** `Ouvidoria`, também um *singleton*, com `receberReclamacaoProdutoDanificado()` e `receberReclamacaoAtrasoEntrega()`.
+- **Colegas:** `Cliente`, que só chama `reclamarProdutoDanificado()` ou `reclamarAtrasoEntrega()`, e os setores `Expedicao` e `Financeiro`, que implementam a interface `Setor`. São as mesmas classes usadas como subsistemas do **Facade**.
+
+```java
+cliente.reclamarProdutoDanificado(pedido, "Livro com a capa rasgada");
+```
+
+O `Cliente` guarda os pedidos que acompanha (`acompanhar()` registra o pedido e `acompanha()` consulta) e se identifica ao chamar a Ouvidoria. Só quem acompanha o pedido pode reclamar dele; caso contrário a resposta é `Reclamação não permitida: pedido não pertence ao cliente`.
+
+A Ouvidoria decide quem é acionado e em que ordem:
+
+- **Produto danificado:** a `Expedicao` apura a ocorrência e, em seguida, o `Financeiro` encaminha o estorno do valor pago à cadeia de aprovação (**Chain of Responsibility**). O primeiro funcionário da cadeia vem de `ParametrosLivraria.getAprovadorEstorno()` (**Singleton**).
+- **Atraso na entrega:** apenas a `Expedicao` é acionada.
+
+A resposta reúne a mensagem de cada setor:
+
+```text
+A Ouvidoria agradece seu contato.
+Os setores responderam sua reclamação conforme as mensagens a seguir.
+>>Expedição vai apurar a ocorrência na entrega do Pedido #1: Livro com a capa rasgada
+>>Financeiro encaminhou o estorno de R$ 95.0 do Pedido #1 (motivo: Livro com a capa rasgada) - aprovação: Atendente
+```
+
+O **State** decide se a reclamação é aceita, pelo método `permiteReclamacao()` de `PedidoEstado` (o mesmo estilo de `permiteEstorno()` e `permiteAlterarFrete()`). Ele retorna verdadeiro em "Despachado" e "Concluído". Nos demais estados, a Ouvidoria responde `Reclamação não permitida: pedido Pago` (por exemplo) e não aciona nenhum setor. Reclamar não altera o estado do pedido e não dispara notificações do **Observer**.
+
+Mediator e Facade lidam com as mesmas áreas, mas com objetivos diferentes: a fachada só consulta as pendências de cada área antes do despacho, enquanto o mediador coordena a sequência de ações entre elas. `Expedicao` e `Financeiro` nunca chamam um ao outro; quem os aciona é a `Ouvidoria`.
+
 ## Integração dos padrões no fluxo principal
 
 1. Um pedido pode ser montado por etapas com o **Builder** (`PedidoBuilder`).
@@ -271,3 +303,4 @@ Pedido pedido = new PedidoBuilder()
 7. As operações podem ser encapsuladas, executadas e registradas por **Command**, e desfeitas com o apoio do **Memento**.
 8. Antes de despachar, a **Facade** (`PedidoFacade`) reúne as verificações de financeiro e expedição, usadas pelo comando de despacho.
 9. Se o pedido for cancelado, um estorno pode ser encaminhado pela cadeia de funcionários com **Chain of Responsibility**.
+10. Depois do despacho, o cliente pode reclamar de um produto danificado ou de um atraso; a `Ouvidoria` (**Mediator**) aciona a Expedição e o Financeiro, e o estorno volta a passar pela cadeia de aprovação.

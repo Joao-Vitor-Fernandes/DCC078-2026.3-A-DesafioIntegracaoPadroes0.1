@@ -4,7 +4,7 @@
 #### Nome: João Vitor Fernandes Ribeiro Carneiro Ramos
 #### Matrícula: 202165076C
 #### Nome: Gabriella Cruz e Silva
-#### Matrícula: 2021
+#### Matrícula: 202165512B
 
 Implementação dos padrões de projeto **Singleton**, **Factory Method**, 
     **Template Method**, **Decorator**, **State**, **Observer**, 
